@@ -1,6 +1,8 @@
-# Tetrad
+<h1 align="center"><img src="assets/favicon.svg" alt="" width="32" height="32" align="absbottom"><br>Tetrad of Media Effects</h1>
 
-A worksheet for working through Marshall McLuhan's Tetrad of Media Effects — a framework for analyzing how any medium or technology enhances, obsolesces, retrieves, and reverses. You name a technology and fill in the four effects yourself, with your notes flowing into the diagram, where the text in each quadrant can be scrolled if it runs long.
+<p align="center">Try it at <a href="https://steimo.github.io/tetrad/">steimo.github.io/tetrad</a></p>
+
+A worksheet for working through the Tetrad of Media Effects by Marshall and Eric McLuhan — a framework for analyzing how any medium or technology enhances, obsolesces, retrieves, and reverses. You name a technology and fill in the four effects yourself, with your notes flowing into the diagram, where the text in each quadrant can be scrolled if it runs long.
 
 ## Install
 
@@ -24,8 +26,11 @@ Open **http://localhost:4000**.
 
 ## Contributing
 
-Pull requests are welcome. Open an issue first for significant changes.
+Ideas, bug reports and pull requests are all welcome. For bigger changes, it helps to open an issue first so we can talk it through.
 
-## Rights
+## Credits
 
-The Tetrad of Media Effects is the intellectual legacy of [Marshall McLuhan](https://en.wikipedia.org/wiki/Marshall_McLuhan). Any associated rights belong to their respective holders, including [Andrew McLuhan](https://themcluhaninstitute.com/).
+The tetrad of media effects was developed by Marshall McLuhan and Eric McLuhan
+and published in *Laws of Media: The New Science* (University of Toronto Press, 1988).
+This is an independent project and is not affiliated with or endorsed by the
+McLuhan Estate or The McLuhan Institute.

@@ -122,22 +122,6 @@
   pointer-events: none;
 }
 
-#quadrant-enhance:hover~.tetrad-diagram__quadrant-label--enhance {
-  fill: var(--color-enhance);
-}
-
-#quadrant-reverse:hover~.tetrad-diagram__quadrant-label--reverse {
-  fill: var(--color-reverse);
-}
-
-#quadrant-retrieve:hover~.tetrad-diagram__quadrant-label--retrieve {
-  fill: var(--color-retrieve);
-}
-
-#quadrant-obsolesce:hover~.tetrad-diagram__quadrant-label--obsolesce {
-  fill: var(--color-obsolesce);
-}
-
 .tetrad-diagram__center-label {
   font-size: 18px;
   font-weight: var(--font-weight-bold);
@@ -166,19 +150,6 @@
   background-color: var(--color-bg-surface);
 }
 
-.tetrad-panel__header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-50);
-}
-
-.tetrad-panel__icon {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  align-self: center;
-}
-
 .tetrad-panel__title {
   font-size: 1.125rem;
   font-weight: var(--font-weight-bold);
@@ -190,26 +161,6 @@
   font-size: var(--font-size-base);
   line-height: 1.45;
   color: var(--color-subtle);
-}
-
-.tetrad-panel--enhance:focus-within .tetrad-panel__icon,
-.tetrad-panel--enhance:focus-within .tetrad-panel__title {
-  color: var(--color-enhance);
-}
-
-.tetrad-panel--reverse:focus-within .tetrad-panel__icon,
-.tetrad-panel--reverse:focus-within .tetrad-panel__title {
-  color: var(--color-reverse);
-}
-
-.tetrad-panel--retrieve:focus-within .tetrad-panel__icon,
-.tetrad-panel--retrieve:focus-within .tetrad-panel__title {
-  color: var(--color-retrieve);
-}
-
-.tetrad-panel--obsolesce:focus-within .tetrad-panel__icon,
-.tetrad-panel--obsolesce:focus-within .tetrad-panel__title {
-  color: var(--color-obsolesce);
 }
 
 .tetrad-tool__footer {

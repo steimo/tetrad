@@ -70,7 +70,7 @@ function getTotalLines(preparedText) {
     let cursor = { segmentIndex: 0, graphemeIndex: 0 };
 
     while (cursor) {
-        const range = layoutNextLineRange(preparedText, cursor, MAX_WIDTH);
+        const range = layoutNextLineRange(preparedText, MAX_WIDTH, cursor);
         if (!range) break;
         cursor = range.end;
         totalLines++;
@@ -117,7 +117,7 @@ function renderQuadrant(id, preparedText) {
     let currentY = visibleTop - scrollOffsets[id];
 
     while (cursor) {
-        const range = layoutNextLineRange(preparedText, cursor, MAX_WIDTH);
+        const range = layoutNextLineRange(preparedText, MAX_WIDTH, cursor);
         if (!range) break;
 
         if (currentY >= visibleTop && currentY <= visibleBottom) {
