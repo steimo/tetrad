@@ -1,10 +1,11 @@
-import { prepareWithSegments, layoutNextLineRange, materializeLineRange } from '@chenglou/pretext';
+import { prepareWithSegments, layoutNextLineRange, materializeLineRange, clearCache } from '@chenglou/pretext';
 
 const FONT = `13px ${getComputedStyle(document.body).fontFamily}`;
 const TEXT_STYLE = `font: ${FONT}; fill: #444; pointer-events: none;`;
 const LINE_HEIGHT = 16;
 const OUTER_EDGE_GAP = 22;
 const MAX_WIDTH = 100;
+const DIAGRAM_EDGE = 280;
 const TOP_MARGIN = 10;
 const BOTTOM_MARGIN = 10;
 const STORAGE_KEY = 'tetrad-state';
@@ -37,6 +38,7 @@ const quadrantConfigs = {
 };
 
 const scrollOffsets = { enhance: 0, reverse: 0, retrieve: 0, obsolesce: 0 };
+const layouts = {};
 const svg = document.querySelector('.tetrad-tool__diagram svg');
 const textGroups = {};
 
@@ -65,20 +67,6 @@ function getTargetQuadrant(e, svgElement) {
     return 'obsolesce';
 }
 
-function getTotalLines(preparedText) {
-    let totalLines = 0;
-    let cursor = { segmentIndex: 0, graphemeIndex: 0 };
-
-    while (cursor) {
-        const range = layoutNextLineRange(preparedText, MAX_WIDTH, cursor);
-        if (!range) break;
-        cursor = range.end;
-        totalLines++;
-    }
-
-    return totalLines;
-}
-
 function outerEdgeTextX(currentY, config) {
     const { side, topBoundary, bottomBoundary } = config;
     const centerY = (topBoundary + bottomBoundary) / 2;
@@ -89,62 +77,87 @@ function outerEdgeTextX(currentY, config) {
     return (direction * 100) + (direction * halfWidthAtY) + (direction * OUTER_EDGE_GAP);
 }
 
-function clampAndApplyScroll(id, preparedText, deltaY = 0) {
-    if (!preparedText) {
+function lineWidthAt(y, config) {
+    return Math.min(MAX_WIDTH, DIAGRAM_EDGE - Math.abs(outerEdgeTextX(y, config)));
+}
+
+function layoutLines(prepared, config) {
+    const ranges = [];
+    let cursor = { segmentIndex: 0, graphemeIndex: 0 };
+    let y = config.topBoundary + TOP_MARGIN;
+
+    while (true) {
+        let range = layoutNextLineRange(prepared, lineWidthAt(y, config), cursor);
+        if (range?.end.graphemeIndex > 0) range = layoutNextLineRange(prepared, MAX_WIDTH, cursor);
+        if (!range) break;
+        ranges.push(range);
+        cursor = range.end;
+        y += LINE_HEIGHT;
+    }
+
+    return ranges;
+}
+
+function clampAndApplyScroll(id, deltaY = 0) {
+    const layout = layouts[id];
+    if (!layout) {
         scrollOffsets[id] = 0;
         return 0;
     }
     const { topBoundary, bottomBoundary } = quadrantConfigs[id];
     const quadrantHeight = bottomBoundary - topBoundary;
-    const totalLines = getTotalLines(preparedText);
-    const maxScroll = Math.max(0, totalLines * LINE_HEIGHT - quadrantHeight + TOP_MARGIN + BOTTOM_MARGIN);
+    const maxScroll = Math.max(0, layout.ranges.length * LINE_HEIGHT - quadrantHeight + TOP_MARGIN + BOTTOM_MARGIN);
 
     scrollOffsets[id] = Math.min(Math.max(0, scrollOffsets[id] + deltaY), maxScroll);
     return maxScroll;
 }
 
-function renderQuadrant(id, preparedText) {
+function renderQuadrant(id) {
     const group = textGroups[id];
     group.innerHTML = '';
-    if (!preparedText) return;
+    const layout = layouts[id];
+    if (!layout) return;
 
     const config = quadrantConfigs[id];
-    const { side, topBoundary, bottomBoundary } = config;
-    const visibleTop = topBoundary + TOP_MARGIN;
-    const visibleBottom = bottomBoundary - BOTTOM_MARGIN;
+    const visibleTop = config.topBoundary + TOP_MARGIN;
+    const visibleBottom = config.bottomBoundary - BOTTOM_MARGIN;
 
-    let cursor = { segmentIndex: 0, graphemeIndex: 0 };
-    let currentY = visibleTop - scrollOffsets[id];
+    layout.ranges.forEach((range, i) => {
+        const y = visibleTop - scrollOffsets[id] + i * LINE_HEIGHT;
+        if (y < visibleTop || y > visibleBottom) return;
+        const textNode = createSVGElement("text", {
+            x: outerEdgeTextX(y, config),
+            y,
+            "text-anchor": config.side === 'left' ? 'end' : 'start',
+            "dominant-baseline": "middle",
+        });
+        textNode.style.cssText = TEXT_STYLE;
+        textNode.textContent = materializeLineRange(layout.prepared, range).text;
+        group.appendChild(textNode);
+    });
+}
 
-    while (cursor) {
-        const range = layoutNextLineRange(preparedText, MAX_WIDTH, cursor);
-        if (!range) break;
-
-        if (currentY >= visibleTop && currentY <= visibleBottom) {
-            const line = materializeLineRange(preparedText, range);
-            const textNode = createSVGElement("text", {
-                x: outerEdgeTextX(currentY, config),
-                y: currentY,
-                "text-anchor": side === 'left' ? 'end' : 'start',
-                "dominant-baseline": "middle",
-            });
-            textNode.style.cssText = TEXT_STYLE;
-            textNode.textContent = line.text;
-            group.appendChild(textNode);
-        }
-
-        cursor = range.end;
-        currentY += LINE_HEIGHT;
-        if (currentY > bottomBoundary + LINE_HEIGHT) break;
+function layoutText(id) {
+    const text = document.getElementById(`tetrad-${id}`).value.trim();
+    if (!text) {
+        layouts[id] = null;
+        return;
     }
+    const prepared = prepareWithSegments(text, FONT, { whiteSpace: 'pre-wrap' });
+    layouts[id] = { prepared, ranges: layoutLines(prepared, quadrantConfigs[id]) };
 }
 
 function updateView(id, deltaY = 0) {
-    const textContent = document.getElementById(`tetrad-${id}`).value.trim();
-    const preparedText = textContent ? prepareWithSegments(textContent, FONT) : null;
-    const maxScroll = clampAndApplyScroll(id, preparedText, deltaY);
-    renderQuadrant(id, preparedText);
+    const maxScroll = clampAndApplyScroll(id, deltaY);
+    renderQuadrant(id);
     return maxScroll;
+}
+
+function refreshAll() {
+    Object.keys(quadrantConfigs).forEach(id => {
+        layoutText(id);
+        updateView(id);
+    });
 }
 
 const storage = {
@@ -227,6 +240,7 @@ document.getElementById('btn-clear').addEventListener('click', () => {
     updateCenterLabel('');
     Object.keys(quadrantConfigs).forEach(id => {
         document.getElementById(`tetrad-${id}`).value = '';
+        layoutText(id);
         updateView(id);
     });
     storage.remove(STORAGE_KEY);
@@ -234,6 +248,7 @@ document.getElementById('btn-clear').addEventListener('click', () => {
 
 Object.keys(quadrantConfigs).forEach(id => {
     document.getElementById(`tetrad-${id}`).addEventListener('input', () => {
+        layoutText(id);
         updateView(id);
         saveToStorage();
     });
@@ -250,4 +265,10 @@ document.getElementById('quadrant-center').addEventListener('click', () => {
 });
 
 loadFromStorage();
-Object.keys(quadrantConfigs).forEach(id => updateView(id));
+refreshAll();
+
+document.fonts.load(FONT).then(() => {
+    clearCache();
+    updateCenterLabel(document.getElementById('tetrad-medium').value.trim());
+    refreshAll();
+});
